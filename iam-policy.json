@@ -1,0 +1,164 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "Look",
+      "Effect": "Allow",
+      "Action": [
+        "ec2:DescribeInstances",
+        "ec2:DescribeVolumes",
+        "ec2:DescribeNetworkInterfaces",
+        "ec2:DescribeSubnets",
+        "ec2:DescribeInstanceTypeOfferings",
+        "ec2:DescribeSecurityGroups",
+        "ec2:DescribeKeyPairs"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": [
+            "ca-central-1",
+            "eu-west-1",
+            "eu-central-1",
+            "ap-south-1"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "FindImage",
+      "Effect": "Allow",
+      "Action": "ssm:GetParameter",
+      "Resource": "arn:aws:ssm:*::parameter/aws/service/ami-amazon-linux-latest/*"
+    },
+    {
+      "Sid": "LaunchKnownSizesOnly",
+      "Effect": "Allow",
+      "Action": "ec2:RunInstances",
+      "Resource": "arn:aws:ec2:*:*:instance/*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": [
+            "ca-central-1",
+            "eu-west-1",
+            "eu-central-1",
+            "ap-south-1"
+          ],
+          "ec2:InstanceType": [
+            "m8g.large",
+            "r8g.large",
+            "m8g.xlarge",
+            "m8g.2xlarge"
+          ],
+          "aws:RequestTag/managed-by": "mc"
+        }
+      }
+    },
+    {
+      "Sid": "LaunchParts",
+      "Effect": "Allow",
+      "Action": "ec2:RunInstances",
+      "Resource": [
+        "arn:aws:ec2:*::image/*",
+        "arn:aws:ec2:*:*:subnet/*",
+        "arn:aws:ec2:*:*:network-interface/*",
+        "arn:aws:ec2:*:*:security-group/*",
+        "arn:aws:ec2:*:*:key-pair/*",
+        "arn:aws:ec2:*:*:volume/*"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": [
+            "ca-central-1",
+            "eu-west-1",
+            "eu-central-1",
+            "ap-south-1"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "Create",
+      "Effect": "Allow",
+      "Action": [
+        "ec2:CreateSecurityGroup",
+        "ec2:ImportKeyPair"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": [
+            "ca-central-1",
+            "eu-west-1",
+            "eu-central-1",
+            "ap-south-1"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "TagAtCreationOnly",
+      "Effect": "Allow",
+      "Action": "ec2:CreateTags",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": [
+            "ca-central-1",
+            "eu-west-1",
+            "eu-central-1",
+            "ap-south-1"
+          ],
+          "ec2:CreateAction": [
+            "RunInstances",
+            "CreateSecurityGroup",
+            "ImportKeyPair",
+            "AuthorizeSecurityGroupIngress"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "AddRules",
+      "Effect": "Allow",
+      "Action": "ec2:AuthorizeSecurityGroupIngress",
+      "Resource": "arn:aws:ec2:*:*:security-group-rule/*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": [
+            "ca-central-1",
+            "eu-west-1",
+            "eu-central-1",
+            "ap-south-1"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "ManageOwnResourcesOnly",
+      "Effect": "Allow",
+      "Action": [
+        "ec2:AuthorizeSecurityGroupIngress",
+        "ec2:RevokeSecurityGroupIngress",
+        "ec2:GetConsoleOutput",
+        "ec2:StartInstances",
+        "ec2:StopInstances",
+        "ec2:TerminateInstances",
+        "ec2:DeleteSecurityGroup",
+        "ec2:DeleteKeyPair"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": [
+            "ca-central-1",
+            "eu-west-1",
+            "eu-central-1",
+            "ap-south-1"
+          ],
+          "aws:ResourceTag/managed-by": "mc"
+        }
+      }
+    }
+  ]
+}

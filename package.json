@@ -1,0 +1,24 @@
+{
+  "name": "mc",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "mc": "src/cli.ts"
+  },
+  "dependencies": {
+    "@aws-sdk/client-ec2": "^3.1194.0",
+    "@aws-sdk/client-ssm": "^3.1194.0",
+    "@aws-sdk/credential-providers": "^3.1194.0"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.5.0",
+    "typescript": "^7.1.2"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
+    "prepare": "git rev-parse --git-dir >/dev/null 2>&1 && git config core.hooksPath .githooks || true"
+  }
+}
