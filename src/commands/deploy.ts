@@ -17,7 +17,6 @@ import { assertNotRunningLocally, exists } from "../local.ts";
 import { recordFor } from "../names.ts";
 import { enforceProperties } from "../properties.ts";
 import { discard, newLaunch, provision, retireState, uploadAndStart } from "../provision.ts";
-import { sshConfigFile } from "../remote.ts";
 import { CTL, directHint, openSession } from "../session.ts";
 
 export type DeployOptions = { region?: string; size?: string; heap?: string };
@@ -83,7 +82,7 @@ async function launch(ctx: Context, config: ServerConfig, dns: Dns, record: stri
     dnsTouched = true;
     await dns.set(record, server.ip!);
     await uploadAndStart(ctx, name, remote);
-    ctx.log(`To run a console command: ssh -F ${sshConfigFile(stateDir)} mc-${name} sudo /opt/mc/rcon <command>`);
+    ctx.log(`Open its console with mc shell ${name}`);
   } catch (error) {
     ctx.log("Deploy failed, removing everything it created");
     const problems = await discard(uninterruptible(ctx), region, attempt, dnsTouched ? () => dns.remove(record) : undefined);

@@ -1,11 +1,13 @@
 #!/usr/bin/env bun
-import { parseArgs } from "node:util";
+import { parse } from "./args.ts";
 import { deploy } from "./commands/deploy.ts";
 import { list } from "./commands/ls.ts";
+import { logs } from "./commands/logs.ts";
 import { move } from "./commands/move.ts";
 import { createLocal } from "./commands/new.ts";
 import { pull } from "./commands/pull.ts";
 import { remove } from "./commands/rm.ts";
+import { shell } from "./commands/shell.ts";
 import { stop } from "./commands/stop.ts";
 import { REGIONS, SIZES } from "./config.ts";
 import { createContext } from "./context.ts";
@@ -17,6 +19,9 @@ const USAGE = `mc: personal Minecraft servers on AWS
   mc new <name> --allow <player,...>    create a Paper server on this Mac
   mc deploy <name>                      put it on AWS, or start it again if it is stopped
   mc ls                                 show every server, live from AWS
+  mc shell <name>                       open the Minecraft console: live log, and type commands
+  mc shell <name> <command>             run one Minecraft command and print the reply
+  mc logs <name>                        print the end of the log
   mc pull <name>                        copy the world back to this Mac
   mc move <name> <region>               move it to another region, keeping its address
   mc stop <name>                        copy the world back to this Mac, then turn the server off
@@ -29,22 +34,10 @@ Options
   --version  Minecraft version for mc new
   --allow    players to whitelist for mc new
   --accept-eula  accept the Minecraft EULA without the prompt
-  --profile  AWS profile to use`;
+  --lines    how many log lines mc logs prints, 100 if not given
+  --profile  AWS profile to use
 
-const parse = () =>
-  parseArgs({
-    allowPositionals: true,
-    options: {
-      region: { type: "string" },
-      size: { type: "string" },
-      heap: { type: "string" },
-      version: { type: "string" },
-      allow: { type: "string", multiple: true, default: [] },
-      "accept-eula": { type: "boolean", default: false },
-      profile: { type: "string" },
-      help: { type: "boolean", short: "h", default: false },
-    },
-  });
+Options for mc shell go before the server name. Everything after it is sent to Minecraft.`;
 
 function askEula(): boolean {
   if (!process.stdin.isTTY) return false;
@@ -61,7 +54,7 @@ function cleanUpOnInterrupt(interrupt: AbortController): void {
 }
 
 async function run(): Promise<void> {
-  const { values, positionals } = parse();
+  const { values, positionals, consoleCommand } = parse(process.argv.slice(2));
   const [command, name, ...others] = positionals;
   const [destination, ...rest] = command === "move" ? others : [undefined, ...others];
   if (values.help || !command) return console.log(USAGE);
@@ -84,6 +77,12 @@ async function run(): Promise<void> {
       if (!destination) throw new Error(`mc move needs a region: ${Object.keys(REGIONS).join(", ")}`);
       cleanUpOnInterrupt(interrupt);
       return move(ctx, name, destination);
+    case "shell":
+      cleanUpOnInterrupt(interrupt);
+      return shell(ctx, name, consoleCommand);
+    case "logs":
+      cleanUpOnInterrupt(interrupt);
+      return logs(ctx, name, values.lines);
     case "pull":
       cleanUpOnInterrupt(interrupt);
       return pull(ctx, name);

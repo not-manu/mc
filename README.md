@@ -6,6 +6,8 @@ Personal Minecraft servers on AWS EC2. Put one up in about a minute, move it bet
 mc new survival --allow player1,player2
 mc deploy survival --region canada --size normal
 mc ls
+mc shell survival
+mc logs survival
 mc pull survival
 mc move survival india
 mc stop survival
@@ -43,17 +45,26 @@ Paths below are inside `home`.
 - `mc rm` deletes nothing unless the world was pulled and every checksum matched.
 - AWS tags are the source of truth. If `state/<name>` is lost, this Mac can no longer log in to that server.
 
-## Console commands
+## Console
 
 ```
-ssh -F <home>/state/<name>/ssh_config mc-<name> sudo /opt/mc/rcon whitelist add <player>
+mc shell survival                          live log, and a prompt for Minecraft commands
+mc shell survival whitelist add player1    run one command, print the reply and exit
+mc logs survival --lines 200               print the last 200 log lines and exit
 ```
 
-SSH is only allowed from the IP address `mc` last connected from. If yours has changed, `mc pull` updates it.
+`mc shell survival` needs a terminal. Scripts and AI agents should use the other two, which never ask for input.
+
+- Everything after the server name goes to Minecraft as it is, so options such as `--profile` go before it. Put the whole command in single quotes if it contains quotes or other characters your shell would change.
+- Leaving with Ctrl-C, Ctrl-D or `exit` keeps the server running.
+- None of these start a stopped server or count as activity, so the server still stops itself after 15 minutes with no players.
+- `stop` and `restart` are refused, because Minecraft would go down while AWS keeps billing. Use `mc stop`.
+
+SSH is only allowed from the IP address `mc` last connected from. These commands and `mc pull` update it.
 
 ## Development
 
-`bun run typecheck` and `bun test`. The tests use fake AWS and Cloudflare clients and never leave this Mac.
+`bun run typecheck` and `bun test`. The tests use fake AWS and Cloudflare clients and never touch a real account. They run the server's Python script with [uv](https://docs.astral.sh/uv/): `brew install uv`.
 
 `bun install` turns on a pre-commit hook that blocks commits containing secrets. It needs [gitleaks](https://github.com/gitleaks/gitleaks): `brew install gitleaks`.
 

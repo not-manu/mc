@@ -4,6 +4,7 @@ import { exec } from "./exec.ts";
 
 export type Remote = {
   run(command: string): Promise<string>;
+  open(command: string): Bun.Subprocess<"pipe", "pipe", "ignore">;
   upload(localDir: string, remoteDir: string): Promise<void>;
   download(remoteDir: string, localDir: string, similarDir?: string): Promise<void>;
 };
@@ -12,7 +13,7 @@ const alias = (name: string): string => `mc-${name}`;
 const keyFile = (stateDir: string): string => join(stateDir, "id_ed25519");
 const knownHosts = (stateDir: string): string => join(stateDir, "known_hosts");
 
-export const sshConfigFile = (stateDir: string): string => join(stateDir, "ssh_config");
+const sshConfigFile = (stateDir: string): string => join(stateDir, "ssh_config");
 
 export async function createKey(stateDir: string, name: string): Promise<string> {
   await mkdir(stateDir, { recursive: true, mode: 0o700 });
@@ -60,6 +61,7 @@ export async function connect(
   StrictHostKeyChecking yes
   UpdateHostKeys no
   BatchMode yes
+  LogLevel ERROR
   ConnectTimeout 10
   ServerAliveInterval 15
   ServerAliveCountMax 4
@@ -69,8 +71,10 @@ export async function connect(
     const shell = `/usr/bin/ssh -F ${config}`;
     await exec(["/usr/bin/rsync", "-rlptc", ...options, "-e", shell, "--rsync-path=sudo rsync", from, to], signal);
   };
+  const ssh = (command: string): string[] => ["/usr/bin/ssh", "-F", config, alias(name), command];
   return {
-    run: (command) => exec(["/usr/bin/ssh", "-F", config, alias(name), command], signal),
+    run: (command) => exec(ssh(command), signal),
+    open: (command) => Bun.spawn(ssh(command), { stdin: "pipe", stdout: "pipe", stderr: "ignore", signal }),
     upload: (localDir, remoteDir) => rsync(`${localDir}/`, `${alias(name)}:${remoteDir}/`, "--delete"),
     download: (remoteDir, localDir, similarDir) =>
       rsync(`${alias(name)}:${remoteDir}/`, `${localDir}/`, ...(similarDir ? [`--copy-dest=${similarDir}`] : [])),

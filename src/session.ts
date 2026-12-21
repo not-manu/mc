@@ -1,5 +1,6 @@
 import {
   allowSshFromHere,
+  findServer,
   poll,
   type Server,
   startServer,
@@ -10,6 +11,7 @@ import { pathsFor } from "./config.ts";
 import type { Context } from "./context.ts";
 import { messageOf } from "./errors.ts";
 import { exists, fillIncoming, hashTree, parseManifest, swapIn, verifyCopy } from "./local.ts";
+import { assertName } from "./names.ts";
 import { assertKey, type Remote } from "./remote.ts";
 
 export const CTL = "sudo /opt/mc/ctl";
@@ -38,6 +40,15 @@ export async function openRemote(
     throw new Error(`${error.message}: ${lastError instanceof Error ? lastError.message : "no reply"}`);
   });
   return remote;
+}
+
+export async function openRunning(ctx: Context, name: string): Promise<Remote> {
+  const server = await findServer(ctx, assertName(name));
+  if (!server) throw new Error(`no deployed server named ${name}: run mc deploy ${name}`);
+  if (server.state !== "running") throw new Error(`${name} is ${server.state}, not running: start it with mc deploy ${name}`);
+  await assertKey(pathsFor(ctx.home).state(name), name);
+  await allowSshFromHere(ctx, server);
+  return openRemote(ctx, server);
 }
 
 export async function openSession(ctx: Context, found: Server): Promise<Session> {

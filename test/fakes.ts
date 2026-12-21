@@ -3,6 +3,7 @@ import { join } from "node:path";
 import type { EC2Client } from "@aws-sdk/client-ec2";
 import type { SSMClient } from "@aws-sdk/client-ssm";
 import { type Region, REGIONS, saveConfig, type ServerConfig } from "../src/config.ts";
+import { RCON } from "../src/console.ts";
 import type { Context } from "../src/context.ts";
 import type { Dns } from "../src/dns.ts";
 import { hashTree } from "../src/local.ts";
@@ -163,15 +164,28 @@ export class FakeRemote implements Remote {
   uploads: string[] = [];
   failOn: string | undefined;
   corrupt = false;
+  replies: Record<string, string> = {};
+  programs = { log: "echo ready; exec sleep 60", rcon: "while read -r line; do echo \"ran $line\"; done" };
+  opened: Bun.Subprocess[] = [];
   files: Record<string, string> = { "mc.json": "{}", "server.properties": "a=b\n", "world/level.dat": "cloud world" };
 
   async run(command: string): Promise<string> {
     this.commands.push(command);
     if (this.failOn && command.includes(this.failOn)) throw new Error(`${this.failOn} broke`);
+    const reply = Object.entries(this.replies).find(([part]) => command.includes(part));
+    if (reply) return reply[1];
     if (!command.endsWith("manifest")) return "";
     const directory = await scratch("remote-");
     await this.fill(directory);
     return [...(await hashTree(directory))].map(([path, hash]) => `${hash}  ./${path}\0`).join("");
+  }
+
+  open(command: string) {
+    this.commands.push(command);
+    const program = command === RCON ? this.programs.rcon : this.programs.log;
+    const child = Bun.spawn(["/bin/bash", "-c", program], { stdin: "pipe", stdout: "pipe", stderr: "ignore" });
+    this.opened.push(child);
+    return child;
   }
 
   async upload(localDir: string): Promise<void> {
